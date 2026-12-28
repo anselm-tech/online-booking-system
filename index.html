@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Booking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Design Tokens ─────────────────────────────────────────── */
+    :root {
+      --river:     #0a1628;
+      --deep:      #060e1c;
+      --foam:      #e8f4f8;
+      --current:   #1a8fa0;
+      --rapid:     #00c9e0;
+      --stone:     #8fa3b0;
+      --amber:     #f5a623;
+      --white:     #ffffff;
+      --card-bg:   rgba(255,255,255,0.04);
+      --border:    rgba(0, 201, 224, 0.15);
+      --radius:    4px;
+      --font-head: 'Bebas Neue', cursive;
+      --font-body: 'DM Sans', sans-serif;
+    }
+
+    /* ── Reset ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    /* ── Base ──────────────────────────────────────────────────── */
+    body {
+      font-family: var(--font-body);
+      background: var(--deep);
+      color: var(--foam);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ── Water Background ──────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% -10%, rgba(26,143,160,0.18) 0%, transparent 65%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,201,224,0.07) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 30% at 10% 70%, rgba(26,143,160,0.09) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Noise Texture ─────────────────────────────────────────── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 180px 180px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.6;
+    }
+
+    /* ── Layout Container ──────────────────────────────────────── */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 60px 24px 100px;
+    }
+
+    /* ── Header ────────────────────────────────────────────────── */
+    header {
+      text-align: center;
+      margin-bottom: 56px;
+      animation: fadeDown 0.7s ease both;
+    }
+
+    .logo-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-body);
+      font-weight: 300;
+      font-size: 11px;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--rapid);
+      margin-bottom: 18px;
+    }
+
+    .logo-mark::before,
+    .logo-mark::after {
+      content: '';
+      display: block;
+      width: 36px;
+      height: 1px;
+      background: var(--rapid);
+      opacity: 0.5;
+    }
+
+    h1 {
+      font-family: var(--font-head);
+      font-size: clamp(56px, 10vw, 96px);
+      line-height: 0.92;
+      letter-spacing: 0.02em;
+      color: var(--white);
+      margin-bottom: 14px;
+    }
+
+    h1 span {
+      color: var(--rapid);
+      display: block;
+    }
+
+    .tagline {
+      font-size: 13px;
+      font-weight: 300;
+      letter-spacing: 0.12em;
+      color: var(--stone);
+      text-transform: uppercase;
+    }
+
+    /* ── Divider Wave ──────────────────────────────────────────── */
+    .wave-divider {
+      width: 100%;
+      height: 24px;
+      margin: 0 0 48px;
+      opacity: 0.25;
+      animation: fadeIn 1s ease 0.3s both;
+    }
+
+    /* ── Section Label ─────────────────────────────────────────── */
+    .section-label {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--current);
+      margin-bottom: 20px;
+    }
+
+    /* ── Packages Grid ─────────────────────────────────────────── */
+    .packages-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 48px;
+      animation: fadeUp 0.7s ease 0.15s both;
+    }
+
+    @media (max-width: 560px) {
+      .packages-grid { grid-template-columns: 1fr; }
+    }
+
+    .pkg-card {
+      position: relative;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 20px 22px;
+      cursor: pointer;
+      transition: border-color 0.25s, background 0.25s, transform 0.2s;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .pkg-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--current), var(--rapid));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+
+    .pkg-card:hover {
+      border-color: rgba(0,201,224,0.4);
+      background: rgba(255,255,255,0.07);
+      transform: translateY(-2px);
+    }
+
+    .pkg-card.selected {
+      border-color: var(--rapid);
+      background: rgba(0,201,224,0.08);
+    }
+
+    .pkg-card.selected::before { transform: scaleX(1); }
+
+    .pkg-number {
+      font-family: var(--font-head);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--stone);
+      margin-bottom: 10px;
+    }
+
+    .pkg-name {
+      font-family: var(--font-head);
+      font-size: 28px;
+      letter-spacing: 0.04em;
+      color: var(--white);
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+
+    .pkg-price {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--rapid);
+    }
+
+    .pkg-price sup {
+      font-size: 13px;
+      font-weight: 300;
+      vertical-align: super;
+      margin-right: 1px;
+    }
+
+    .pkg-unit {
+      font-size: 11px;
+      font-weight: 300;
+      color: var(--stone);
+      letter-spacing: 0.05em;
+      margin-top: 4px;
+    }
+
+    .pkg-badge {
+      position: absolute;
+      top: 12px; right: 12px;
+      background: var(--rapid);
+      color: var(--deep);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 2px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .pkg-card.selected .pkg-badge { opacity: 1; }
+
+    /* ── Group Size Input ──────────────────────────────────────── */
+    .input-section {
+      margin-bottom: 40px;
+      animation: fadeUp 0.7s ease 0.3s both;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color 0.25s;
+    }
+
+    .input-row:focus-within {
+      border-color: var(--rapid);
+      box-shadow: 0 0 0 3px rgba(0,201,224,0.08);
+    }
+
+    .input-label-block {
+      background: rgba(255,255,255,0.04);
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      border-right: 1px solid var(--border);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--stone);
+      white-space: nowrap;
+    }
+
+    .group-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--white);
+      font-family: var(--font-body);
+      font-size: 20px;
+      font-weight: 300;
+      padding: 18px 22px;
+    }
+
+    .group-input::placeholder { color: rgba(143,163,176,0.35); }
+
+    .stepper {
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+    }
+
+    .stepper button {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--stone);
+      cursor: pointer;
+      padding: 0 16px;
+      font-size: 16px;
+      line-height: 1;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .stepper button:first-child { border-bottom: 1px solid var(--border); }
+    .stepper button:hover { color: var(--rapid); background: rgba(0,201,224,0.06); }
+
+    .input-error {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #f55c5c;
+      letter-spacing: 0.05em;
+      min-height: 16px;
+      transition: opacity 0.2s;
+    }
+
+    /* ── CTA Button ────────────────────────────────────────────── */
+    .cta-wrap {
+      animation: fadeUp 0.7s ease 0.45s both;
+    }
+
+    .btn-book {
+      width: 100%;
+      padding: 20px 32px;
+      background: linear-gradient(135deg, var(--current) 0%, var(--rapid) 100%);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--deep);
+      font-family: var(--font-head);
+      font-size: 22px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-book::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.18) 100%);
+      pointer-events: none;
+    }
+
+    .btn-book:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(0,201,224,0.3);
+    }
+
+    .btn-book:active { transform: translateY(0); }
+
+    /* ── Summary Card ──────────────────────────────────────────── */
+    .summary-wrap {
+      display: none;
+      animation: fadeUp 0.55s ease both;
+      margin-top: 48px;
+    }
+
+    .summary-wrap.visible { display: block; }
+
+    .summary-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .summary-header {
+      background: linear-gradient(135deg, var(--current), var(--rapid));
+      padding: 20px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .summary-header-title {
+      font-family: var(--font-head);
+      font-size: 20px;
+      letter-spacing: 0.12em;
+      color: var(--deep);
+    }
+
+    .summary-check {
+      width: 28px;
+      height: 28px;
+      background: rgba(6,14,28,0.25);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .summary-body {
+      background: var(--card-bg);
+      padding: 28px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .summary-row:last-child { border-bottom: none; }
+
+    .summary-key {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--stone);
+    }
+
+    .summary-val {
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--white);
+    }
+
+    .summary-total-row {
+      margin-top: 8px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(0,201,224,0.2) !important;
+    }
+
+    .summary-total-row .summary-key { color: var(--rapid); font-size: 12px; }
+    .summary-total-row .summary-val {
+      font-family: var(--font-head);
+      font-size: 32px;
+      letter-spacing: 0.04em;
+      color: var(--rapid);
+    }
+
+    .btn-reset {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--stone);
+      font-family: var(--font-body);
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .btn-reset:hover { border-color: var(--rapid); color: var(--foam); }
+
+    /* ── Footer ────────────────────────────────────────────────── */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 32px 24px 48px;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      margin-bottom: 16px;
+    }
+
+    .footer-links a {
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--stone);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover { color: var(--rapid); }
+
+    .footer-copy {
+      font-size: 11px;
+      color: rgba(143,163,176,0.4);
+      letter-spacing: 0.08em;
+    }
+
+    /* ── Animations ────────────────────────────────────────────── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 0.25; }
+    }
+
+    @keyframes ripple {
+      0%   { transform: scaleX(1); opacity: 0.15; }
+      50%  { transform: scaleX(1.04); opacity: 0.25; }
+      100% { transform: scaleX(1); opacity: 0.15; }
+    }
+
+    /* ── Hero Image ────────────────────────────────────────────── */
+    .hero-image {
+      position: relative;
+      width: 100vw;
+      left: 50%;
+      right: 50%;
+      margin-left: -50vw;
+      margin-right: -50vw;
+      height: 480px;
+      overflow: hidden;
+      margin-bottom: 0;
+    }
+
+    .hero-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 60%;
+      display: block;
+      filter: brightness(0.72) saturate(1.1);
+      transform: scale(1.04);
+      animation: heroZoom 12s ease-in-out infinite alternate;
+    }
+
+    @keyframes heroZoom {
+      from { transform: scale(1.04); }
+      to   { transform: scale(1.0); }
+    }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to top, var(--deep) 0%, transparent 35%),
+        linear-gradient(to bottom, rgba(6,14,28,0.45) 0%, transparent 40%);
+      pointer-events: none;
+    }
+
+    .hero-caption {
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .hero-caption-text {
+      font-family: var(--font-head);
+      font-size: clamp(13px, 2.5vw, 18px);
+      letter-spacing: 0.35em;
+      color: rgba(255,255,255,0.55);
+      text-transform: uppercase;
+    }
+
+    /* ── Photo Gallery ─────────────────────────────────────────── */
+    .gallery-section {
+      margin-bottom: 52px;
+      animation: fadeUp 0.7s ease 0.1s both;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      grid-template-rows: 200px 200px;
+      gap: 10px;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    @media (max-width: 560px) {
+      .gallery-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 160px 160px;
+      }
+    }
+
+    .gallery-item {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .gallery-item:first-child {
+      grid-row: 1 / 3;
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.55s ease, filter 0.55s ease;
+      filter: brightness(0.75) saturate(1.05);
+    }
+
+    .gallery-item:hover img {
+      transform: scale(1.06);
+      filter: brightness(0.9) saturate(1.2);
+    }
+
+    .gallery-item-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(6,14,28,0.7) 0%, transparent 55%);
+      transition: opacity 0.3s;
+    }
+
+    .gallery-item:hover .gallery-item-overlay { opacity: 0.5; }
+
+    .gallery-label {
+      position: absolute;
+      bottom: 14px;
+      left: 16px;
+      font-family: var(--font-head);
+      font-size: 16px;
+      letter-spacing: 0.1em;
+      color: var(--white);
+      line-height: 1;
+    }
+
+    .gallery-label small {
+      display: block;
+      font-family: var(--font-body);
+      font-size: 10px;
+      font-weight: 300;
+      letter-spacing: 0.18em;
+      color: var(--rapid);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    /* ── Scrollbar ─────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--deep); }
+    ::-webkit-scrollbar-thumb { background: rgba(0,201,224,0.2); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- Header -->
+    <header>
+      <div class="logo-mark">Adventure Awaits</div>
+      <h1>White Water<span>Rafting</span></h1>
+      <p class="tagline">Book Your Trip — Ride the Rapid</p>
+    </header>
+
+    <!-- Hero Image -->
+    <div class="hero-image">
+      <img
+        src="https://picsum.photos/seed/whitewater/1400/480"
+        alt="Group of adventurers navigating white water rapids"
+        loading="eager"
+      />
+      <div class="hero-overlay"></div>
+      <div class="hero-caption">
+        <p class="hero-caption-text">Where the river decides — you just hold on</p>
+      </div>
+    </div>
+
+    <!-- Wave Divider -->
+    <svg class="wave-divider" viewBox="0 0 780 24" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+      <path d="M0 12 Q97.5 0 195 12 Q292.5 24 390 12 Q487.5 0 585 12 Q682.5 24 780 12" stroke="#00c9e0" stroke-width="1.5" fill="none" style="animation: ripple 4s ease-in-out infinite;"/>
+      <path d="M0 18 Q97.5 6 195 18 Q292.5 30 390 18 Q487.5 6 585 18 Q682.5 30 780 18" stroke="#1a8fa0" stroke-width="1" fill="none" style="animation: ripple 4s ease-in-out 0.6s infinite;"/>
+    </svg>
+
+    <!-- Adventure Gallery -->
+    <div class="gallery-section">
+      <p class="section-label">What Awaits You</p>
+      <div class="gallery-grid">
+
+        <!-- Tall left — rafting action -->
+        <div class="gallery-item">
+          <img
+            src="https://picsum.photos/seed/rapids/800/400"
+            alt="Rafters powering through churning rapids together"
+            loading="lazy"
+          />
+          <div class="gallery-item-overlay"></div>
+          <div class="gallery-label">
+            <small>Full Send</small>
+            Hit the Rapids
+          </div>
+        </div>
+
+        <!-- Top right — scenic river -->
+        <div class="gallery-item">
+          <img
+            src="https://picsum.photos/seed/canyon/700/200"
+            alt="Breathtaking river canyon carved through mountain terrain"
+            loading="lazy"
+          />
+          <div class="gallery-item-overlay"></div>
+          <div class="gallery-label">
+            <small>The Scenery</small>
+            Wild Terrain
+          </div>
+        </div>
+
+        <!-- Bottom right — campfire crew -->
+        <div class="gallery-item">
+          <img
+            src="https://picsum.photos/seed/campfire/700/200"
+            alt="Adventure crew gathered around a campfire under the stars"
+            loading="lazy"
+          />
+          <div class="gallery-item-overlay"></div>
+          <div class="gallery-label">
+            <small>After Dark</small>
+            Camp &amp; Unwind
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Package Selection -->
+    <div>
+      <p class="section-label">Step 1 — Choose Your Package</p>
+      <div class="packages-grid" id="packagesGrid">
+        <!-- Cards injected by JS -->
+      </div>
+    </div>
+
+    <!-- Group Size -->
+    <div class="input-section">
+      <p class="section-label">Step 2 — Group Size</p>
+      <div class="input-row">
+        <div class="input-label-block">People</div>
+        <input
+          class="group-input"
+          id="groupInput"
+          type="number"
+          min="1"
+          max="50"
+          placeholder="How many rafters?"
+        />
+        <div class="stepper">
+          <button id="stepUp" aria-label="Increase">▲</button>
+          <button id="stepDown" aria-label="Decrease">▼</button>
+        </div>
+      </div>
+      <p class="input-error" id="inputError"></p>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-wrap">
+      <button class="btn-book" id="btnBook">Calculate My Trip Cost</button>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-wrap" id="summaryWrap">
+      <div class="summary-card">
+        <div class="summary-header">
+          <span class="summary-header-title">Booking Summary</span>
+          <span class="summary-check">✓</span>
+        </div>
+        <div class="summary-body">
+          <div class="summary-row">
+            <span class="summary-key">Package</span>
+            <span class="summary-val" id="sumPackage">—</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-key">Group Size</span>
+            <span class="summary-val" id="sumGroup">—</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-key">Per Person</span>
+            <span class="summary-val" id="sumPerPerson">—</span>
+          </div>
+          <div class="summary-row summary-total-row">
+            <span class="summary-key">Total Cost</span>
+            <span class="summary-val" id="sumTotal">—</span>
+          </div>
+        </div>
+      </div>
+      <button class="btn-reset" id="btnReset">Start a New Booking</button>
+    </div>
+
+  </div><!-- /container -->
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-links">
+      <a href="https://anselm-tech.github.io/anselmdev/" target="_blank" rel="noopener">Portfolio</a>
+      <a href="https://github.com/anselm-tech" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://linkedin.com/in/anselm-munango-bs" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="mailto:anselm.munango@yahoo.com">Contact</a>
+    </div>
+    <p class="footer-copy">Built by Anselm Munango &nbsp;·&nbsp;Online Booking System</p>
+  </footer>
+
+  <script>
+    // ── Data ───────────────────────────────────────────────────────
+    const PACKAGES = [
+      { id: 1, name: "Half Day", price: 45,  badge: "Popular" },
+      { id: 2, name: "Full Day", price: 80,  badge: "Best Value" },
+      { id: 3, name: "Weekend",  price: 150, badge: "Adventure" },
+    ];
+
+    // ── State ──────────────────────────────────────────────────────
+    let selectedPackage = null;
+
+    // ── DOM Refs ───────────────────────────────────────────────────
+    const grid        = document.getElementById("packagesGrid");
+    const groupInput  = document.getElementById("groupInput");
+    const inputError  = document.getElementById("inputError");
+    const btnBook     = document.getElementById("btnBook");
+    const summaryWrap = document.getElementById("summaryWrap");
+    const btnReset    = document.getElementById("btnReset");
+
+    // ── Render Package Cards ───────────────────────────────────────
+    PACKAGES.forEach(pkg => {
+      const card = document.createElement("div");
+      card.className = "pkg-card";
+      card.dataset.id = pkg.id;
+      card.innerHTML = `
+        <div class="pkg-number">0${pkg.id}</div>
+        <div class="pkg-name">${pkg.name}</div>
+        <div class="pkg-price"><sup>$</sup>${pkg.price}</div>
+        <div class="pkg-unit">per person</div>
+        <div class="pkg-badge">${pkg.badge}</div>
+      `;
+      card.addEventListener("click", () => selectPackage(pkg, card));
+      grid.appendChild(card);
+    });
+
+    // ── Package Selection ──────────────────────────────────────────
+    function selectPackage(pkg, card) {
+      document.querySelectorAll(".pkg-card").forEach(c => c.classList.remove("selected"));
+      card.classList.add("selected");
+      selectedPackage = pkg;
+    }
+
+    // ── Stepper Buttons ────────────────────────────────────────────
+    document.getElementById("stepUp").addEventListener("click", () => {
+      const v = parseInt(groupInput.value) || 0;
+      if (v < 50) groupInput.value = v + 1;
+      clearError();
+    });
+
+    document.getElementById("stepDown").addEventListener("click", () => {
+      const v = parseInt(groupInput.value) || 2;
+      if (v > 1) groupInput.value = v - 1;
+      clearError();
+    });
+
+    groupInput.addEventListener("input", clearError);
+
+    // ── Validation ─────────────────────────────────────────────────
+    function validate() {
+      if (!selectedPackage) {
+        showError("Please select a package above.");
+        return false;
+      }
+
+      const raw  = groupInput.value.trim();
+      const size = parseInt(raw);
+
+      if (!raw || isNaN(size) || size < 1) {
+        showError("Enter a valid group size (minimum 1).");
+        return false;
+      }
+
+      if (size > 50) {
+        showError("For groups over 50, please contact us directly.");
+        return false;
+      }
+
+      return true;
+    }
+
+    function showError(msg) {
+      inputError.textContent = msg;
+    }
+
+    function clearError() {
+      inputError.textContent = "";
+    }
+
+    // ── Book / Summary ─────────────────────────────────────────────
+    btnBook.addEventListener("click", () => {
+      if (!validate()) return;
+
+      const size  = parseInt(groupInput.value);
+      const total = selectedPackage.price * size;
+
+      document.getElementById("sumPackage").textContent   = selectedPackage.name;
+      document.getElementById("sumGroup").textContent     = `${size} ${size === 1 ? "person" : "people"}`;
+      document.getElementById("sumPerPerson").textContent = `$${selectedPackage.price.toFixed(2)}`;
+      document.getElementById("sumTotal").textContent     = `$${total.toFixed(2)}`;
+
+      summaryWrap.classList.add("visible");
+      summaryWrap.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // ── Reset ──────────────────────────────────────────────────────
+    btnReset.addEventListener("click", () => {
+      selectedPackage = null;
+      groupInput.value = "";
+      clearError();
+      document.querySelectorAll(".pkg-card").forEach(c => c.classList.remove("selected"));
+      summaryWrap.classList.remove("visible");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  </script>
+
+</body>
+</html>
